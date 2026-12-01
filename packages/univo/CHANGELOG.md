@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.4.9...v0.4.10
+
+[compare changes](https://github.com/univo/univo/compare/v0.4.9...v0.4.10)
+
+### 🚀 Enhancements
+
+- **metadata:** Add Postgres adapter ([#120](https://github.com/univo/univo/pull/120))
+
+### 🩹 Fixes
+
+- **indexer:** Clean up finalized metadata after finalization ([#119](https://github.com/univo/univo/pull/119))
+
+### ❤️ Contributors
+
+- Sam Potter ([@sam-potter](https://github.com/sam-potter))
+
 ## v0.4.8...v0.4.9
 
 [compare changes](https://github.com/univo/univo/compare/v0.4.8...v0.4.9)
@@ -560,4 +576,3 @@
 [compare changes](https://github.com/univo/univo/compare/v0.1.15...v0.1.16)
 
 ## v0.1.15
-
