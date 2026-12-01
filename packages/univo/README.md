@@ -112,15 +112,15 @@ const indexer = defineIndexer({
 
     actions: [action],
 
-    // univo stores metadata in any S3 compatible object storage. For this quickstart we will just use an 
-    // in-memory store, in production you should use the `s3` or `r2` adapters to ensure that your indexer 
-    // operates correctly and can safely recover from downtime.
+    // univo stores metadata to ensure your indexer operates correctly. For this quickstart 
+    // we will just use an in-memory store, in production you should use the `s3`, `r2`, or 
+    // `postgres` adapters to ensure that your indexer can safely recover from downtime.
     metadataStorage: defineStorage({
         adapter: memory(),
     }),
 
-    // Provide a function to load block data in realtime from an RPC node. You can extend this by returning
-    // any custom methods you want to provide to your events.
+    // Provide a function to load block data in realtime from an RPC node. You can extend this 
+    // by returning any custom methods you want to provide to your events.
     getBlock: async (head: { chain: `0x${string}`; number: `0x${string}` | "finalized" }) => {
         const [eth_getBlockByNumber, eth_getBlockReceipts] = await Promise.all([
             node.request({ method: "eth_getBlockByNumber", params: [head.number, true] }),
