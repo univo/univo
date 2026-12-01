@@ -1986,8 +1986,44 @@ function defineIndexer(opts: Indexer) {
 			latestManifestEtag = manifestPutRes.etag;
 		}
 
+		// Finalized markers only prevent duplicate processing while a block is above the durable
+		// checkpoint. Once all batches commit, clean them up in a single pass.
+
+		await garbageCollectFinalizedHeads(chain, indexerFinalizedBlockHeight);
+
 		log.debug("Indexer finalized, returning...");
 	};
+
+	async function garbageCollectFinalizedHeads(chain: `0x${string}`, finalizedHeight: number) {
+		let cursor: string | undefined;
+
+		while (true) {
+			const finalized = await opts.metadataStorage.adapter.list({
+				prefix: `finalized/v1/${normalizeHex(chain)}/`,
+				cursor,
+				limit: 1000,
+			});
+
+			const garbageCollectionKeys = finalized.keys.filter((key) => {
+				const number = key.split("/")[3] as `0x${string}`;
+
+				return hexToNumber(number) <= finalizedHeight;
+			});
+
+			if (garbageCollectionKeys.length > 0) {
+				await opts.metadataStorage.adapter.delete(garbageCollectionKeys);
+			}
+
+			if (finalized.cursor === undefined) {
+				return;
+			}
+
+			// Deletion can invalidate an adapter's cursor (for example, an offset into the remaining keys)
+			// Restart after deleting; otherwise advance so we also handle unordered listings.
+
+			cursor = garbageCollectionKeys.length > 0 ? undefined : finalized.cursor;
+		}
+	}
 
 	// Note that there is only ever a finite amount of metadata garbage collection to perform so there exists no
 	// attack vector where we wouldn't be able to clear enough garbage to ever escape the while loops
