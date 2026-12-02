@@ -697,19 +697,24 @@ test.concurrent("public_deleteReorganisedHead deletes events from reorganised bl
 	let deleted = false;
 	let upserted = false;
 
-	const finalized = await test_getBlock({ chain: "0x1", number: numberToHex(25082726) });
+	const finalized = await test_getBlock({ chain: "0x1", number: numberToHex(26_544_847) });
 
 	const reorganised = await test_getBlock({
 		chain: "0x1",
-		number: numberToHex(25082727),
-		hash: "0x9b8a7605b52262203ca0541d5a46b6ceb83f0d55849572bcd5c4633c319c5334",
+		number: numberToHex(26_544_848),
+		hash: "0x9f494c38fc84d5e619060aa917861152d7442789d964e5b0801c0f83865e39be",
 	});
 
 	const canonical = await test_getBlock({
 		chain: "0x1",
-		number: numberToHex(25082727),
-		hash: "0x7d7a73e8c978b3dab048c9b987c0f505ad8399dddbe705acfe3baef6773d7358",
+		number: numberToHex(26_544_848),
+		hash: "0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea",
 	});
+
+	expect(reorganised.eth_getBlockByNumber.hash).toBe("0x9f494c38fc84d5e619060aa917861152d7442789d964e5b0801c0f83865e39be");
+	expect(canonical.eth_getBlockByNumber.hash).toBe("0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea");
+	expect(reorganised.eth_getBlockByNumber.parentHash).toBe(finalized.eth_getBlockByNumber.hash);
+	expect(canonical.eth_getBlockByNumber.parentHash).toBe(finalized.eth_getBlockByNumber.hash);
 
 	const event = defineEvent({
 		id: "test",
@@ -1062,9 +1067,11 @@ test.concurrent("public_finalize skips heads already processed", async () => {
 });
 
 test.concurrent("public_finalize deletes reorganised events", async () => {
-	let chainFinalizedHeight = 25_082_720;
+	const initialHeight = 26_544_841;
+	const finalHeight = 26_544_851;
 
 	let count = 0;
+	let chainFinalizedHeight = initialHeight;
 
 	const processed: Record<`0x${string}`, true> = {};
 
@@ -1086,7 +1093,7 @@ test.concurrent("public_finalize deletes reorganised events", async () => {
 		},
 	});
 
-	// 1. Chain and indexer are finalised at 25_082_720
+	// 1. Chain and indexer are finalised seven blocks before the reorg
 	const indexer = defineIndexer({
 		quiet: true,
 		metadataStorage: test_metadataStorage(),
@@ -1098,19 +1105,19 @@ test.concurrent("public_finalize deletes reorganised events", async () => {
 				});
 			}
 
-			if (block.number === numberToHex(25_082_727)) {
+			if (block.number === numberToHex(26_544_848)) {
 				if (count === 0) {
 					count++;
 
 					return await test_getBlock({
 						...block,
-						hash: "0x9b8a7605b52262203ca0541d5a46b6ceb83f0d55849572bcd5c4633c319c5334",
+						hash: "0x9f494c38fc84d5e619060aa917861152d7442789d964e5b0801c0f83865e39be",
 					});
 				}
 
 				return await test_getBlock({
 					...block,
-					hash: "0x7d7a73e8c978b3dab048c9b987c0f505ad8399dddbe705acfe3baef6773d7358",
+					hash: "0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea",
 				});
 			}
 
@@ -1125,76 +1132,76 @@ test.concurrent("public_finalize deletes reorganised events", async () => {
 		params: ["0x1"],
 	});
 
-	expect(initialIndexerFinalizedHeight).toBe(25_082_720);
+	expect(initialIndexerFinalizedHeight).toBe(initialHeight);
 
-	// 2. Write 10 unfinalized heads that include a reorganised block
+	// 2. Write 10 canonical unfinalized heads plus the orphan at the reorg height
 
 	const reorganised: Head[] = [
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_721),
-			hash: "0xeeb1dff82c4cd6f20e9c3740737001fd6610f9da4c2003df34c07886905429c6",
-			parent_hash: "0x917ce379bcfd1724070ce89e31150c73267210950ddcaac2c5b3453e0c6e73ce",
+			number: numberToHex(26_544_842),
+			hash: "0xa79b1f496b103dc69c12a312a7c9710673152056e993b018a02d7811cb8a3121",
+			parent_hash: "0xdf86b1a6c2d7d0f43b1da06b14ac112f050e268d4051c2432641f66697daf1e7",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_722),
-			hash: "0x6167fd8ad254f543329e4be9c71de8824718c396e95876ce3fbc275579b8aa28",
-			parent_hash: "0xeeb1dff82c4cd6f20e9c3740737001fd6610f9da4c2003df34c07886905429c6",
+			number: numberToHex(26_544_843),
+			hash: "0xbeae6dbe50d90793457b0575227b8aa1c01f6b82ad3bb28f457f489116b79d4a",
+			parent_hash: "0xa79b1f496b103dc69c12a312a7c9710673152056e993b018a02d7811cb8a3121",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_723),
-			hash: "0x7adfaead68e07104ef2a5c842e476ccf00eb2aa914d7fbd461e48d23bc183468",
-			parent_hash: "0x6167fd8ad254f543329e4be9c71de8824718c396e95876ce3fbc275579b8aa28",
+			number: numberToHex(26_544_844),
+			hash: "0xb3f9f3ad00e9e3b1af3a0a174232627d73e9fe31a5222e3bc3a1f82c628ce9cd",
+			parent_hash: "0xbeae6dbe50d90793457b0575227b8aa1c01f6b82ad3bb28f457f489116b79d4a",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_724),
-			hash: "0xdaf1f6162394588529a7cc02a066dd4163abe272e6782174a601a8deb08b29cd",
-			parent_hash: "0x7adfaead68e07104ef2a5c842e476ccf00eb2aa914d7fbd461e48d23bc183468",
+			number: numberToHex(26_544_845),
+			hash: "0xbc355b3d27ebe2249265ecf7b8b3d54fd471693ecd6ca1e512679a7dc8baeb81",
+			parent_hash: "0xb3f9f3ad00e9e3b1af3a0a174232627d73e9fe31a5222e3bc3a1f82c628ce9cd",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_725),
-			hash: "0x1a1fd7dd288a28833e253a0262b87a588f8f272ee12ba6554ede57abc8a83cb3",
-			parent_hash: "0xdaf1f6162394588529a7cc02a066dd4163abe272e6782174a601a8deb08b29cd",
+			number: numberToHex(26_544_846),
+			hash: "0xc508918f1b71a916f53dc2fc3d017b9baad37c1734a2b1b3e19e9c3e0a21e48a",
+			parent_hash: "0xbc355b3d27ebe2249265ecf7b8b3d54fd471693ecd6ca1e512679a7dc8baeb81",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_726),
-			hash: "0x4eaaa6f851ee6686d4fc3cbd5ae740a31fd1431d143c646531bb61ae8965cef3",
-			parent_hash: "0x1a1fd7dd288a28833e253a0262b87a588f8f272ee12ba6554ede57abc8a83cb3",
+			number: numberToHex(26_544_847),
+			hash: "0x473632d0fa91646549f678405d1b20eb15d950492da60508506a48eb921d7ce3",
+			parent_hash: "0xc508918f1b71a916f53dc2fc3d017b9baad37c1734a2b1b3e19e9c3e0a21e48a",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_727), // Reorganised
-			hash: "0x9b8a7605b52262203ca0541d5a46b6ceb83f0d55849572bcd5c4633c319c5334",
-			parent_hash: "0x4eaaa6f851ee6686d4fc3cbd5ae740a31fd1431d143c646531bb61ae8965cef3",
+			number: numberToHex(26_544_848), // Reorganised
+			hash: "0x9f494c38fc84d5e619060aa917861152d7442789d964e5b0801c0f83865e39be",
+			parent_hash: "0x473632d0fa91646549f678405d1b20eb15d950492da60508506a48eb921d7ce3",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_727), // Canonical
-			hash: "0x7d7a73e8c978b3dab048c9b987c0f505ad8399dddbe705acfe3baef6773d7358",
-			parent_hash: "0x4eaaa6f851ee6686d4fc3cbd5ae740a31fd1431d143c646531bb61ae8965cef3",
+			number: numberToHex(26_544_848), // Canonical
+			hash: "0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea",
+			parent_hash: "0x473632d0fa91646549f678405d1b20eb15d950492da60508506a48eb921d7ce3",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_728),
-			hash: "0x2581e5dc54658492c5aabb947d1ad730727a1434e36871db053420f9ea924d40",
-			parent_hash: "0x7d7a73e8c978b3dab048c9b987c0f505ad8399dddbe705acfe3baef6773d7358",
+			number: numberToHex(26_544_849),
+			hash: "0xfe62e3ce27f129031df905aee280a1fb8d8200498aca3205849aa774a235787b",
+			parent_hash: "0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_729),
-			hash: "0x279fc265186afa168bbe75a775ba62bef9a763a53cece8d286b33ca00ea4aa96",
-			parent_hash: "0x2581e5dc54658492c5aabb947d1ad730727a1434e36871db053420f9ea924d40",
+			number: numberToHex(26_544_850),
+			hash: "0xf4cd7859680b95f9a7bc05bbea918d32d19747adfe81de2ad94a25dc6cf3ca48",
+			parent_hash: "0xfe62e3ce27f129031df905aee280a1fb8d8200498aca3205849aa774a235787b",
 		},
 		{
 			chain: "0x1",
-			number: numberToHex(25_082_730),
-			hash: "0x3c940d9e6315044c579c9b0b5167b453c3319b505b2360b08804719d73cb3b88",
-			parent_hash: "0x279fc265186afa168bbe75a775ba62bef9a763a53cece8d286b33ca00ea4aa96",
+			number: numberToHex(26_544_851),
+			hash: "0xa7d378bd64f41a56a3242a8a84614e695a7e3f2b8391f51bdbc4d3805d943897",
+			parent_hash: "0xf4cd7859680b95f9a7bc05bbea918d32d19747adfe81de2ad94a25dc6cf3ca48",
 		},
 	];
 
@@ -1206,47 +1213,51 @@ test.concurrent("public_finalize deletes reorganised events", async () => {
 	}
 
 	expect(Object.keys(processed)).toStrictEqual([
-		"0xeeb1dff82c4cd6f20e9c3740737001fd6610f9da4c2003df34c07886905429c6",
-		"0x6167fd8ad254f543329e4be9c71de8824718c396e95876ce3fbc275579b8aa28",
-		"0x7adfaead68e07104ef2a5c842e476ccf00eb2aa914d7fbd461e48d23bc183468",
-		"0xdaf1f6162394588529a7cc02a066dd4163abe272e6782174a601a8deb08b29cd",
-		"0x1a1fd7dd288a28833e253a0262b87a588f8f272ee12ba6554ede57abc8a83cb3",
-		"0x4eaaa6f851ee6686d4fc3cbd5ae740a31fd1431d143c646531bb61ae8965cef3",
-		"0x9b8a7605b52262203ca0541d5a46b6ceb83f0d55849572bcd5c4633c319c5334",
-		"0x7d7a73e8c978b3dab048c9b987c0f505ad8399dddbe705acfe3baef6773d7358",
-		"0x2581e5dc54658492c5aabb947d1ad730727a1434e36871db053420f9ea924d40",
-		"0x279fc265186afa168bbe75a775ba62bef9a763a53cece8d286b33ca00ea4aa96",
-		"0x3c940d9e6315044c579c9b0b5167b453c3319b505b2360b08804719d73cb3b88",
+		"0xa79b1f496b103dc69c12a312a7c9710673152056e993b018a02d7811cb8a3121",
+		"0xbeae6dbe50d90793457b0575227b8aa1c01f6b82ad3bb28f457f489116b79d4a",
+		"0xb3f9f3ad00e9e3b1af3a0a174232627d73e9fe31a5222e3bc3a1f82c628ce9cd",
+		"0xbc355b3d27ebe2249265ecf7b8b3d54fd471693ecd6ca1e512679a7dc8baeb81",
+		"0xc508918f1b71a916f53dc2fc3d017b9baad37c1734a2b1b3e19e9c3e0a21e48a",
+		"0x473632d0fa91646549f678405d1b20eb15d950492da60508506a48eb921d7ce3",
+		"0x9f494c38fc84d5e619060aa917861152d7442789d964e5b0801c0f83865e39be",
+		"0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea",
+		"0xfe62e3ce27f129031df905aee280a1fb8d8200498aca3205849aa774a235787b",
+		"0xf4cd7859680b95f9a7bc05bbea918d32d19747adfe81de2ad94a25dc6cf3ca48",
+		"0xa7d378bd64f41a56a3242a8a84614e695a7e3f2b8391f51bdbc4d3805d943897",
 	]);
 
-	// 3. Chain finalizes at 25082730
+	expect(processed["0x9f494c38fc84d5e619060aa917861152d7442789d964e5b0801c0f83865e39be"]).toBe(true);
+	expect(processed["0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea"]).toBe(true);
 
-	chainFinalizedHeight = 25_082_730;
+	// 3. Chain finalizes three blocks after the reorg
+
+	chainFinalizedHeight = finalHeight;
 
 	// 4. Finalize 10 canonical heads
 
 	await indexer.request({ method: "public_finalize", params: ["0x1"] });
 
 	expect(Object.keys(processed)).toStrictEqual([
-		"0xeeb1dff82c4cd6f20e9c3740737001fd6610f9da4c2003df34c07886905429c6",
-		"0x6167fd8ad254f543329e4be9c71de8824718c396e95876ce3fbc275579b8aa28",
-		"0x7adfaead68e07104ef2a5c842e476ccf00eb2aa914d7fbd461e48d23bc183468",
-		"0xdaf1f6162394588529a7cc02a066dd4163abe272e6782174a601a8deb08b29cd",
-		"0x1a1fd7dd288a28833e253a0262b87a588f8f272ee12ba6554ede57abc8a83cb3",
-		"0x4eaaa6f851ee6686d4fc3cbd5ae740a31fd1431d143c646531bb61ae8965cef3",
-		// "0x9b8a7605b52262203ca0541d5a46b6ceb83f0d55849572bcd5c4633c319c5334",
-		"0x7d7a73e8c978b3dab048c9b987c0f505ad8399dddbe705acfe3baef6773d7358",
-		"0x2581e5dc54658492c5aabb947d1ad730727a1434e36871db053420f9ea924d40",
-		"0x279fc265186afa168bbe75a775ba62bef9a763a53cece8d286b33ca00ea4aa96",
-		"0x3c940d9e6315044c579c9b0b5167b453c3319b505b2360b08804719d73cb3b88",
+		"0xa79b1f496b103dc69c12a312a7c9710673152056e993b018a02d7811cb8a3121",
+		"0xbeae6dbe50d90793457b0575227b8aa1c01f6b82ad3bb28f457f489116b79d4a",
+		"0xb3f9f3ad00e9e3b1af3a0a174232627d73e9fe31a5222e3bc3a1f82c628ce9cd",
+		"0xbc355b3d27ebe2249265ecf7b8b3d54fd471693ecd6ca1e512679a7dc8baeb81",
+		"0xc508918f1b71a916f53dc2fc3d017b9baad37c1734a2b1b3e19e9c3e0a21e48a",
+		"0x473632d0fa91646549f678405d1b20eb15d950492da60508506a48eb921d7ce3",
+		"0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea",
+		"0xfe62e3ce27f129031df905aee280a1fb8d8200498aca3205849aa774a235787b",
+		"0xf4cd7859680b95f9a7bc05bbea918d32d19747adfe81de2ad94a25dc6cf3ca48",
+		"0xa7d378bd64f41a56a3242a8a84614e695a7e3f2b8391f51bdbc4d3805d943897",
 	]);
+	expect(processed["0x9f494c38fc84d5e619060aa917861152d7442789d964e5b0801c0f83865e39be"]).toBeUndefined();
+	expect(processed["0xdf9ab5b974b71f33f4d4c44a845d0d695eaacbe092d4d895966767f089a6dcea"]).toBe(true);
 
 	const finalIndexerFinalizedHeight = await indexer.request({
 		method: "public_getFinalizedHeight",
 		params: ["0x1"],
 	});
 
-	expect(finalIndexerFinalizedHeight).toBe(25_082_730);
+	expect(finalIndexerFinalizedHeight).toBe(finalHeight);
 });
 
 test.concurrent("private_writeEvents indexes only the events requested", async () => {
