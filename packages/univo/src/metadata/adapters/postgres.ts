@@ -1,7 +1,6 @@
-import { Buffer } from "node:buffer";
-import { randomUUID } from "node:crypto";
 import type { Client, Pool, PoolClient } from "pg";
 
+import { encoder } from "../../utils";
 import { AdapterError, defineAdapter } from "../adapters";
 
 type PostgresOptions = {
@@ -36,7 +35,7 @@ function postgres({ client }: PostgresOptions) {
 		async get(path) {
 			const key = normalizePath(path);
 
-			const result = await client.query<{ body: Buffer; etag: string }>(
+			const result = await client.query<{ body: Uint8Array; etag: string }>(
 				"SELECT body, etag FROM public.univo_metadata WHERE key = $1", //
 				[key],
 			);
@@ -54,11 +53,11 @@ function postgres({ client }: PostgresOptions) {
 		},
 
 		async put(path, body, opts) {
-			const etag = randomUUID();
 			const key = normalizePath(path);
-			const bytes = typeof body === "string" ? Buffer.from(body, "utf8") : Buffer.from(body);
+			const etag = crypto.randomUUID();
+			const bytes = typeof body === "string" ? encoder.encode(body) : new Uint8Array(body);
 
-			const values: (string | Buffer)[] = [key, bytes, etag];
+			const values: (string | Uint8Array)[] = [key, bytes, etag];
 
 			let query: string;
 

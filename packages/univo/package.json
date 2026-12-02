@@ -71,7 +71,6 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "5.20260914.1",
-		"@types/node": "^20.19.43",
 		"@types/pg": "^8.15.6",
 		"@types/ws": "^8.18.1",
 		"changelogen": "^0.6.1",
