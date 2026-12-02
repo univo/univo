@@ -203,6 +203,8 @@ export async function decompress(input: ArrayBuffer | Blob): Promise<string> {
 
 export const decoder = new TextDecoder();
 
+export const encoder = new TextEncoder();
+
 /**
  * Normalizes a hex string to lowercase and an optional length
  */

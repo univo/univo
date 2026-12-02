@@ -43,9 +43,6 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20260914.1
         version: 5.20260914.1
-      '@types/node':
-        specifier: ^20.19.43
-        version: 20.19.43
       '@types/pg':
         specifier: ^8.15.6
         version: 8.23.1
