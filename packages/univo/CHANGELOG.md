@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.4.11
+
+[compare changes](https://github.com/univo/univo/compare/v0.4.10...v0.4.11)
+
+### 🚀 Enhancements
+
+- **metadata:** Allow lazily defined Postgres clients ([#124](https://github.com/univo/univo/pull/124))
+
+### 🩹 Fixes
+
+- **metadata:** Remove Node dependencies from Postgres adapter ([#123](https://github.com/univo/univo/pull/123))
+
+### ✅ Tests
+
+- **univo:** Replace invalid reorg fixtures and remove obsolete exception test ([#122](https://github.com/univo/univo/pull/122))
+
+### ❤️ Contributors
+
+- Sam Potter ([@sam-potter](https://github.com/sam-potter))
+
 ## v0.4.9...v0.4.10
 
 [compare changes](https://github.com/univo/univo/compare/v0.4.9...v0.4.10)
