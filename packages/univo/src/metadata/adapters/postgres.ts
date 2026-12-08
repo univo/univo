@@ -3,8 +3,45 @@ import type { Client, Pool, PoolClient } from "pg";
 import { encoder } from "../../utils";
 import { AdapterError, defineAdapter } from "../adapters";
 
+type PostgresClient = Pool | Client | PoolClient;
+
 type PostgresOptions = {
-	client: Pool | Client | PoolClient;
+	/**
+	 * A client or function that returns a client.
+	 *
+	 * In Node.js, pass a shared `pg.Pool`. Your application should call
+	 * `pool.end()` during application shutdown, not after each request.
+	 *
+	 * ```ts
+	 * import { Pool } from "pg";
+	 *
+	 * const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+	 * const adapter = postgres({ client: pool });
+	 * ```
+	 *
+	 * In Cloudflare Workers with Hyperdrive, pass an async function that creates
+	 * and connects a fresh `pg.Client` per operation. Hyperdrive automatically
+	 * closes connections when the request invocation ends so calling `client.end()`
+	 * is not required.
+	 *
+	 * ```ts
+	 * import { Client } from "pg";
+	 * import { env } from "cloudflare:workers";
+	 *
+	 * const adapter = postgres({
+	 *   client: async () => {
+	 *     const client = new Client({
+	 *       connectionString: env.PG.connectionString,
+	 *     });
+	 *
+	 *     await client.connect();
+	 *
+	 *     return client;
+	 *   },
+	 * });
+	 * ```
+	 */
+	client: PostgresClient | (() => PostgresClient | Promise<PostgresClient>);
 };
 
 function normalizePath(path: string): string {
@@ -33,9 +70,10 @@ function postgres({ client }: PostgresOptions) {
 		id: "postgres",
 
 		async get(path) {
+			const db = typeof client === "function" ? await client() : client;
 			const key = normalizePath(path);
 
-			const result = await client.query<{ body: Uint8Array; etag: string }>(
+			const result = await db.query<{ body: Uint8Array; etag: string }>(
 				"SELECT body, etag FROM public.univo_metadata WHERE key = $1", //
 				[key],
 			);
@@ -53,6 +91,7 @@ function postgres({ client }: PostgresOptions) {
 		},
 
 		async put(path, body, opts) {
+			const db = typeof client === "function" ? await client() : client;
 			const key = normalizePath(path);
 			const etag = crypto.randomUUID();
 			const bytes = typeof body === "string" ? encoder.encode(body) : new Uint8Array(body);
@@ -86,7 +125,7 @@ function postgres({ client }: PostgresOptions) {
 				`;
 			}
 
-			const result = await client.query<{ etag: string }>(query, values);
+			const result = await db.query<{ etag: string }>(query, values);
 			const object = result.rows[0];
 
 			if (object === undefined) {
@@ -99,14 +138,16 @@ function postgres({ client }: PostgresOptions) {
 		},
 
 		async delete(paths) {
+			const db = typeof client === "function" ? await client() : client;
 			const keys = paths.map(normalizePath);
 
 			if (keys.length > 0) {
-				await client.query("DELETE FROM public.univo_metadata WHERE key = ANY($1::text[])", [keys]);
+				await db.query("DELETE FROM public.univo_metadata WHERE key = ANY($1::text[])", [keys]);
 			}
 		},
 
 		async list(opts) {
+			const db = typeof client === "function" ? await client() : client;
 			const limit = opts?.limit ?? 1000;
 
 			if (!Number.isSafeInteger(limit) || limit <= 0 || limit >= Number.MAX_SAFE_INTEGER) {
@@ -116,7 +157,7 @@ function postgres({ client }: PostgresOptions) {
 			const prefix = opts?.prefix?.replace(/^\/+/, "") ?? "";
 			const pattern = `${prefix.replace(/[\\%_]/g, "\\$&")}%`;
 
-			const result = await client.query<{ key: string }>(
+			const result = await db.query<{ key: string }>(
 				`
 					SELECT key FROM public.univo_metadata
 					WHERE key LIKE $1 ESCAPE E'\\\\'
