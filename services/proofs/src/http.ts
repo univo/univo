@@ -48,7 +48,9 @@ app.get("/proof", async (context) => {
 				throw new Error(`Supply exactly one decimal ${name} parameter`);
 			}
 
-			if (!Number.isSafeInteger(Number(values[0]))) throw new Error(`${name} exceeds the safe integer range`);
+			if (!Number.isSafeInteger(Number(values[0]))) {
+				throw new Error(`${name} exceeds the safe integer range`);
+			}
 		}
 
 		chain = Number(query.chain![0]);
