@@ -1,6 +1,6 @@
-# API
+# Service
 
-All routes support cross-origin browser requests.
+This service indexes canonical block hashes and provides Merkle inclusion proofs so clients can verify historical blocks against an independently authenticated root. It is intended to be used by browser univo `realtime` clients to load block data and an inclusion proof to provide to indexers so that they can accept that the block provided is canonical.
 
 ## `GET /proof`
 
@@ -77,3 +77,11 @@ This does not indicate that historical data has been backfilled or indexing is u
 
 The JSON-RPC endpoint for the univo indexer.
 
+# Audit
+
+You can independently verify a Merkle root at a given height using a trusted RPC and Node.js 24+, with no  other dependencies by running the following script:
+
+```sh
+node services/proofs/scripts/root.mjs \
+  --chain 1 --root 25000000 --concurrency 32 --rpc https://YOUR_TRUSTED_RPC
+```
