@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { indexer } from "./indexer.ts";
-import { chainId } from "./rpc.ts";
-import { databases } from "./sqlite.ts";
-import { assertChain, assertHeight, EMPTY_HASHES, leafHash, parentHash, TREE_DEPTH } from "./helpers.ts";
 import { bytesToHex, hexToBytes, numberToHex, type Hex } from "viem";
+
+import { chainId } from "./rpc.ts";
+import { indexer } from "./indexer.ts";
+import { databases } from "./sqlite.ts";
+import { EMPTY_HASHES, leafHash, parentHash, TREE_DEPTH } from "./helpers.ts";
 
 export const app = new Hono();
 
@@ -42,9 +43,6 @@ app.get("/proof", async (context) => {
 		chain = Number(query.chain![0]);
 		block = Number(query.block![0]);
 		rootHeight = Number(query.root![0]);
-		assertChain(chain);
-		assertHeight(block);
-		assertHeight(rootHeight);
 		if (block > rootHeight) throw new Error("Block must not exceed root height");
 	} catch (error) {
 		return context.json({ error: (error as Error).message }, 400);

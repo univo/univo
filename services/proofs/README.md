@@ -108,8 +108,8 @@ exports.
 | `merkle_nodes(level, position, hash)` | Rebuildable cache of completed internal subtrees |
 | `univo_metadata(key, body, etag)` | Univo metadata |
 
-Univo event handlers perform idempotent block upserts and hash-conditional
-deletes. Changing/deleting a block invalidates its cached ancestors.
+Univo event handlers perform idempotent block upserts and deletes by block
+number. Changing/deleting a block invalidates its cached ancestors.
 Indexing does **not** eagerly populate Merkle nodes.
 
 A proof request checks `public_getFinalizedHeight` through the local indexer

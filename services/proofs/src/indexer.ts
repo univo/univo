@@ -1,24 +1,32 @@
+import { defineStorage } from "univo/metadata";
 import { defineEvent, defineIndexer } from "univo";
 import { hexToBytes, hexToNumber, numberToHex } from "viem";
-import { assertHash, assertHeight, TREE_DEPTH } from "./helpers.ts";
+
+import { TREE_DEPTH } from "./helpers.ts";
 import { chainId, node } from "./rpc.ts";
 import { databases, sqlite } from "./sqlite.ts";
-import { defineStorage } from "univo/metadata";
 
 const chain = numberToHex(chainId);
 
 const event = defineEvent({
 	id: "block-hashes",
+
 	filters: [{ chain: chainId, fromBlock: 0 }],
+
 	handler(block) {
-		return [{ number: hexToNumber(block.eth_getBlockByNumber.number), hash: block.eth_getBlockByNumber.hash }];
+		return [
+			{
+				hash: block.eth_getBlockByNumber.hash,
+				number: hexToNumber(block.eth_getBlockByNumber.number),
+			},
+		];
 	},
+
 	storage: {
 		async upsert(blocks) {
 			const db = databases.get(chainId)!;
+
 			for (const block of blocks) {
-				assertHeight(block.number);
-				assertHash(block.hash);
 				const hash = hexToBytes(block.hash);
 				// Invalidate before replacing data so an interrupted write cannot leave stale nodes.
 				for (let level = 1; level <= TREE_DEPTH; level++) {
@@ -33,20 +41,17 @@ const event = defineEvent({
 				);
 			}
 		},
+
 		async delete(blocks) {
 			const db = databases.get(chainId)!;
+
 			for (const block of blocks) {
-				assertHeight(block.number);
-				assertHash(block.hash);
-				const hash = hexToBytes(block.hash);
 				for (let level = 1; level <= TREE_DEPTH; level++) {
 					db.prepare(`
 						DELETE FROM merkle_nodes WHERE level = ? AND position = ?
-						AND EXISTS (SELECT 1 FROM blocks WHERE number = ? AND hash = ?)
-					`).run(level, Math.floor(block.number / 2 ** level), block.number, hash);
+					`).run(level, Math.floor(block.number / 2 ** level));
 				}
-				// An old reorg notification must not delete a canonical replacement.
-				db.prepare("DELETE FROM blocks WHERE number = ? AND hash = ?").run(block.number, hash);
+				db.prepare("DELETE FROM blocks WHERE number = ?").run(block.number);
 			}
 		},
 	},
@@ -62,15 +67,15 @@ export const indexer = defineIndexer({
 	}),
 
 	async getBlock(head) {
-		const [block, receipts] = await Promise.all([
+		const [eth_getBlockByNumber, eth_getBlockReceipts] = await Promise.all([
 			node.request({ method: "eth_getBlockByNumber", params: [head.number, true] }),
 			node.request({ method: "eth_getBlockReceipts", params: [head.number] }),
 		]);
 
 		return {
 			eth_chainId: chain,
-			eth_getBlockByNumber: block,
-			eth_getBlockReceipts: receipts,
+			eth_getBlockByNumber,
+			eth_getBlockReceipts,
 		};
 	},
 });

@@ -1,15 +1,15 @@
-import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { mkdirSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { AdapterError, defineAdapter } from "univo/metadata/adapters";
-import { assertChain, normalizePath } from "./helpers.ts";
+
 import { chainId } from "./rpc.ts";
+import { normalizePath } from "./helpers.ts";
 
 export const databases = new Map<number, DatabaseSync>();
 
 export function initialize(chain: number): DatabaseSync {
-	assertChain(chain);
 	const existing = databases.get(chain);
 	if (existing) return existing;
 	mkdirSync("./data", { recursive: true });
@@ -45,18 +45,23 @@ export function initialize(chain: number): DatabaseSync {
 
 export const sqlite = defineAdapter({
 	id: "sqlite",
+
 	async get(path) {
 		const client = databases.get(chainId)!;
+
 		const row = client.prepare("SELECT body, etag FROM univo_metadata WHERE key = ?").get(normalizePath(path)) as
 			| { body: Uint8Array; etag: string }
 			| undefined;
+
 		return row ? { body: Uint8Array.from(row.body).buffer, etag: row.etag } : null;
 	},
+
 	async put(path, body, opts) {
-		const client = databases.get(chainId)!;
-		const key = normalizePath(path);
-		const bytes = typeof body === "string" ? new TextEncoder().encode(body) : new Uint8Array(body);
 		const etag = randomUUID();
+		const key = normalizePath(path);
+		const client = databases.get(chainId)!;
+		const bytes = typeof body === "string" ? new TextEncoder().encode(body) : new Uint8Array(body);
+
 		// A single SQL statement makes each precondition atomic, including across connections.
 		const result =
 			opts?.ifMatch !== undefined
@@ -72,20 +77,30 @@ export const sqlite = defineAdapter({
 		if (result.changes === 0) {
 			throw new AdapterError("PreconditionFailed", `Storage precondition failed for path "${key}"`);
 		}
+
 		return { etag };
 	},
+
 	async delete(paths) {
-		const client = databases.get(chainId)!;
 		const keys = paths.map(normalizePath);
-		for (const key of keys) client.prepare("DELETE FROM univo_metadata WHERE key = ?").run(key);
+		const client = databases.get(chainId)!;
+
+		for (const key of keys) {
+			client.prepare("DELETE FROM univo_metadata WHERE key = ?").run(key);
+		}
 	},
+
 	async list(opts) {
 		const client = databases.get(chainId)!;
+
 		const limit = opts?.limit ?? 1000;
+
 		if (!Number.isSafeInteger(limit) || limit <= 0 || limit >= Number.MAX_SAFE_INTEGER) {
 			throw new Error("Storage list limit must be a positive safe integer smaller than Number.MAX_SAFE_INTEGER");
 		}
+
 		const prefix = opts?.prefix?.replace(/^\/+/, "") ?? "";
+
 		// substr avoids LIKE's case folding and wildcard interpretation.
 		const rows = client
 			.prepare(`
@@ -94,7 +109,12 @@ export const sqlite = defineAdapter({
 				ORDER BY key COLLATE BINARY LIMIT ?
 			`)
 			.all(prefix, prefix, opts?.cursor ?? "", limit + 1) as { key: string }[];
+
 		const keys = rows.slice(0, limit).map((row) => row.key);
-		return { keys, cursor: rows.length > limit ? keys[keys.length - 1] : undefined };
+
+		return {
+			keys,
+			cursor: rows.length > limit ? keys[keys.length - 1] : undefined,
+		};
 	},
 });

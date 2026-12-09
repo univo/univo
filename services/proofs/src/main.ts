@@ -1,9 +1,10 @@
+import { hexToNumber } from "viem";
 import { createServer } from "node:http";
 import { getRequestListener } from "@hono/node-server";
+
 import { app } from "./http.ts";
-import { databases, initialize } from "./sqlite.ts";
 import { indexer } from "./indexer.ts";
-import { hexToNumber } from "viem";
+import { databases, initialize } from "./sqlite.ts";
 
 const controller = new AbortController();
 let closeServer: Promise<void> | undefined;
