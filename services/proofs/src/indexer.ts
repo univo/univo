@@ -1,3 +1,4 @@
+import { http } from "univo/proxy";
 import { defineStorage } from "univo/metadata";
 import { defineEvent, defineIndexer } from "univo";
 import { hexToBytes, hexToNumber, numberToHex } from "viem";
@@ -7,6 +8,12 @@ import { chainId, node } from "./rpc.ts";
 import { databases, sqlite } from "./sqlite.ts";
 
 const chain = numberToHex(chainId);
+
+const signingKey = process.env.SIGNING_KEY;
+
+if (!signingKey) {
+	throw new Error("SIGNING_KEY is required");
+}
 
 const event = defineEvent({
 	id: "block-hashes",
@@ -82,3 +89,5 @@ export const indexer = defineIndexer({
 		};
 	},
 });
+
+export const proxy = http({ indexer, signingKey });

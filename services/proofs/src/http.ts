@@ -1,13 +1,23 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { bytesToHex, hexToBytes, numberToHex, type Hex } from "viem";
 
 import { chainId } from "./rpc.ts";
-import { indexer } from "./indexer.ts";
 import { databases } from "./sqlite.ts";
+import { indexer, proxy } from "./indexer.ts";
 import { EMPTY_HASHES, leafHash, parentHash, TREE_DEPTH } from "./helpers.ts";
 
 export const app = new Hono();
+
+app.use(
+	"*",
+	cors({
+		origin: "*",
+		allowMethods: ["GET", "HEAD", "POST", "OPTIONS"],
+		allowHeaders: ["Content-Type", "Authorization", "Content-Encoding"],
+	}),
+);
 
 app.use("*", async (context, next) => {
 	context.header("Cache-Control", "no-store");
@@ -26,6 +36,10 @@ app.onError((error, context) => {
 
 app.get("/health", (context) => {
 	return context.json({ status: "ok" });
+});
+
+app.post("/indexer", (context) => {
+	return proxy(context.req.raw);
 });
 
 app.use("/proof", async (context, next) => {

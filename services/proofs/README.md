@@ -1,4 +1,6 @@
-# Proof API
+# API
+
+All routes support cross-origin browser requests.
 
 ## `GET /proof`
 
@@ -54,3 +56,8 @@ Returns **200** when the server is responding:
 ```
 
 This does not indicate that historical data has been backfilled or indexing is up to date.
+
+## `POST /indexer`
+
+The JSON-RPC endpoint for the univo indexer.
+

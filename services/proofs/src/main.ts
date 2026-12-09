@@ -41,10 +41,10 @@ try {
 
 	await new Promise<void>((resolve, reject) => {
 		server.once("error", reject);
-		server.listen(3000, "127.0.0.1", resolve);
+		server.listen(3000, "0.0.0.0", resolve);
 	});
 
-	console.log("Proof service listening on http://127.0.0.1:3000");
+	console.log("Proof service listening on http://0.0.0.0:3000");
 
 	await new Promise<void>((resolve) => {
 		if (controller.signal.aborted) resolve();
