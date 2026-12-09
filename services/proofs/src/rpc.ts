@@ -10,7 +10,7 @@ if (!ETHEREUM_URL) {
 
 const url = new URL(ETHEREUM_URL);
 
-if (url.protocol !== "wss://") {
+if (url.protocol !== "wss:") {
 	throw new Error("ETHEREUM_URL must use wss://");
 }
 
