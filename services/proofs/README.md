@@ -20,8 +20,24 @@ Supply each parameter exactly once as a nonnegative decimal integer:
 
 The tree covers blocks zero through `root`, inclusive. `block` must not exceed `root`.
 
-Allowed roots are the latest finalized million-block boundary, or any of the latest 512 heights ending at the service's indexed finalized height. Recent roots must also be at or above that million-block boundary. For finalized height `25,123,456`, accepted roots are `25,000,000` and
-`25,122,945` through `25,123,456`, inclusive.
+Allowed roots are the latest million-block, hundred-thousand-block,
+ten-thousand-block, thousand-block, and
+hundred-block checkpoints. Each checkpoint rounds the finalized height down
+to a multiple of its interval.
+
+For finalized height `25,123,456`, accepted roots are:
+
+```text
+25,000,000
+25,100,000
+25,120,000
+25,123,000
+25,123,400
+```
+
+Checkpoint heights can coincide. As indexing advances, allowed roots change;
+clients can retry using a height listed in the error message. These heights
+reflect indexed finalization, not roots authenticated by an onchain contract.
 
 ### Response
 

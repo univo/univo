@@ -99,14 +99,13 @@ app.get("/proof", async (context) => {
 			return context.json({ error: `Requested root height ${rootHeight} exceeds the indexed finalized height ${finalizedHeight}` }, 409);
 		}
 
-		const boundaryHeight = Math.floor(finalizedHeight / 1_000_000) * 1_000_000;
-		const recentHeight = Math.max(boundaryHeight, finalizedHeight - 511);
+		const rootHeights = [
+			...new Set([1_000_000, 100_000, 10_000, 1_000, 100].map((interval) => Math.floor(finalizedHeight / interval) * interval)),
+		];
 
-		if (rootHeight !== boundaryHeight && rootHeight < recentHeight) {
+		if (!rootHeights.includes(rootHeight)) {
 			return context.json(
-				{
-					error: `Requested root height ${rootHeight} is not available; use ${boundaryHeight} or a height from ${recentHeight} through ${finalizedHeight}`,
-				},
+				{ error: `Requested root height ${rootHeight} is not available; allowed root heights are ${rootHeights.join(", ")}` },
 				400,
 			);
 		}
