@@ -10,10 +10,6 @@
  * trusting its publisher. The RPC's hashes and finality claims remain trusted;
  * this script does not verify consensus.
  *
- * Also outputs the unpadded frontier and tip hash needed for contract bootstrap
- * tooling.
- * --concurrency limits in-flight RPC requests (default: 16).
- *
  * node root.mjs --rpc https://YOUR_RPC --chain 1 --root 1000000 --concurrency 8
  */
 
