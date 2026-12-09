@@ -19,9 +19,12 @@ Supply each parameter exactly once as a nonnegative decimal integer:
 The tree covers blocks zero through `root`, inclusive. `block` must not exceed
 `root`.
 
-`root` must be between the latest finalized million-block boundary and the
-service's indexed finalized height, inclusive. For example, at finalized height
-`25,123,456`, roots from `25,000,000` through `25,123,456` are accepted.
+Allowed roots are the latest finalized million-block boundary, or any of the
+latest 512 heights ending at the service's indexed finalized height. Recent
+roots must also be at or above that million-block boundary.
+
+For finalized height `25,123,456`, accepted roots are `25,000,000` and
+`25,122,945` through `25,123,456`, inclusive.
 
 ### Response
 
@@ -41,7 +44,7 @@ expected Merkle root.
 | Status | Meaning |
 | --- | --- |
 | **200** | Proof returned |
-| **400** | Invalid parameters, `block > root`, or root below the million-block boundary |
+| **400** | Invalid parameters, `block > root`, or root not among the allowed heights |
 | **404** | Unknown route or unsupported chain |
 | **405** | Method other than GET on `/proof` |
 | **409** | Root exceeds the indexed finalized height |

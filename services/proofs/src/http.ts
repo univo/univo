@@ -86,10 +86,13 @@ app.get("/proof", async (context) => {
 		}
 
 		const boundaryHeight = Math.floor(finalizedHeight / 1_000_000) * 1_000_000;
+		const recentHeight = Math.max(boundaryHeight, finalizedHeight - 511);
 
-		if (rootHeight < boundaryHeight) {
+		if (rootHeight !== boundaryHeight && rootHeight < recentHeight) {
 			return context.json(
-				{ error: `Requested root height ${rootHeight} is below the latest finalized million-block boundary ${boundaryHeight}` },
+				{
+					error: `Requested root height ${rootHeight} is not available; use ${boundaryHeight} or a height from ${recentHeight} through ${finalizedHeight}`,
+				},
 				400,
 			);
 		}
