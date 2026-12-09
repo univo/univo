@@ -28,6 +28,7 @@ const event = defineEvent({
 
 			for (const block of blocks) {
 				const hash = hexToBytes(block.hash);
+
 				// Invalidate before replacing data so an interrupted write cannot leave stale nodes.
 				for (let level = 1; level <= TREE_DEPTH; level++) {
 					db.prepare(`
@@ -35,6 +36,7 @@ const event = defineEvent({
 						AND EXISTS (SELECT 1 FROM blocks WHERE number = ? AND hash != ?)
 					`).run(level, Math.floor(block.number / 2 ** level), block.number, hash);
 				}
+
 				db.prepare("INSERT INTO blocks (number, hash) VALUES (?, ?) ON CONFLICT (number) DO UPDATE SET hash = excluded.hash").run(
 					block.number,
 					hash,
@@ -51,6 +53,7 @@ const event = defineEvent({
 						DELETE FROM merkle_nodes WHERE level = ? AND position = ?
 					`).run(level, Math.floor(block.number / 2 ** level));
 				}
+
 				db.prepare("DELETE FROM blocks WHERE number = ?").run(block.number);
 			}
 		},

@@ -11,9 +11,14 @@ export const databases = new Map<number, DatabaseSync>();
 
 export function initialize(chain: number): DatabaseSync {
 	const existing = databases.get(chain);
-	if (existing) return existing;
+
+	if (existing) {
+		return existing;
+	}
+
 	mkdirSync("./data", { recursive: true });
 	const db = new DatabaseSync(join("./data", `${chain}.sqlite`));
+
 	try {
 		db.exec(`
 			PRAGMA journal_mode = WAL;
@@ -35,7 +40,9 @@ export function initialize(chain: number): DatabaseSync {
 				etag TEXT NOT NULL
 			) WITHOUT ROWID;
 		`);
+
 		databases.set(chain, db);
+
 		return db;
 	} catch (error) {
 		db.close();
@@ -74,6 +81,7 @@ export const sqlite = defineAdapter({
 							ON CONFLICT (key) DO UPDATE SET body = excluded.body, etag = excluded.etag
 						`)
 							.run(key, bytes, etag);
+
 		if (result.changes === 0) {
 			throw new AdapterError("PreconditionFailed", `Storage precondition failed for path "${key}"`);
 		}
