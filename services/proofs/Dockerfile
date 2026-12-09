@@ -31,6 +31,7 @@ COPY --from=build /out/package.json ./
 COPY --from=build /out/dist ./dist
 
 EXPOSE 3000
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
 	CMD node -e 'fetch("http://127.0.0.1:3000/health").then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))'
 
