@@ -16,7 +16,7 @@ if (!signingKey) {
 }
 
 const event = defineEvent({
-	id: "block-hashes",
+	id: "blocks",
 
 	filters: [{ chain: chainId, fromBlock: 0 }],
 
