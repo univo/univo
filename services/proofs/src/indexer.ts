@@ -1,8 +1,9 @@
-import { defineEvent, defineIndexer, type Block } from "univo";
-import { hexToBytes, hexToNumber, numberToHex, type RpcTransactionReceipt } from "viem";
+import { defineEvent, defineIndexer } from "univo";
+import { hexToBytes, hexToNumber, numberToHex } from "viem";
 import { assertHash, assertHeight, TREE_DEPTH } from "./helpers.ts";
 import { chainId, node } from "./rpc.ts";
 import { databases, sqlite } from "./sqlite.ts";
+import { defineStorage } from "univo/metadata";
 
 const chain = numberToHex(chainId);
 
@@ -52,20 +53,24 @@ const event = defineEvent({
 });
 
 export const indexer = defineIndexer({
-	events: [event],
 	actions: [],
-	metadataStorage: { adapter: sqlite },
+
+	events: [event],
+
+	metadataStorage: defineStorage({
+		adapter: sqlite,
+	}),
+
 	async getBlock(head) {
-		const block = (await node.request({
-			method: "eth_getBlockByNumber",
-			params: [head.number, true],
-		})) as Block["eth_getBlockByNumber"] | null;
-		if (!block) throw new Error(`Block ${head.number} is unavailable`);
-		const receipts = (await node.request({
-			method: "eth_getBlockReceipts",
-			params: [block.number],
-		})) as RpcTransactionReceipt[] | null;
-		if (!receipts) throw new Error(`Receipts for ${block.number} are unavailable`);
-		return { eth_chainId: chain, eth_getBlockByNumber: block, eth_getBlockReceipts: receipts };
+		const [block, receipts] = await Promise.all([
+			node.request({ method: "eth_getBlockByNumber", params: [head.number, true] }),
+			node.request({ method: "eth_getBlockReceipts", params: [head.number] }),
+		]);
+
+		return {
+			eth_chainId: chain,
+			eth_getBlockByNumber: block,
+			eth_getBlockReceipts: receipts,
+		};
 	},
 });
