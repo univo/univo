@@ -24,6 +24,10 @@ app.onError((error, context) => {
 	return context.json({ error: "Failed to generate proof" }, 500);
 });
 
+app.get("/health", (context) => {
+	return context.json({ status: "ok" });
+});
+
 app.use("/proof", async (context, next) => {
 	if (context.req.method !== "GET") {
 		context.header("Allow", "GET");
