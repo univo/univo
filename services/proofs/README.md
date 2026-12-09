@@ -13,10 +13,10 @@ Requires Node **24+** and pnpm.
 pnpm install
 pnpm --filter @univo/proofs build
 cd services/proofs
-ETHEREUM_URL=https://YOUR_ETHEREUM_RPC node dist/main.js
+ETHEREUM_URL=wss://YOUR_ETHEREUM_RPC node dist/main.js
 ```
 
-Alternatively, `ETHEREUM_URL=https://YOUR_ETHEREUM_RPC pnpm --filter @univo/proofs dev`
+Alternatively, `ETHEREUM_URL=wss://YOUR_ETHEREUM_RPC pnpm --filter @univo/proofs dev`
 runs the TypeScript source directly.
 
 `ETHEREUM_URL` is the only configuration setting. The chain ID is discovered using
@@ -24,15 +24,16 @@ runs the TypeScript source directly.
 at `127.0.0.1:3000`, and SQLite is stored at `./data/<chainId>.sqlite`, relative
 to the working directory. Do not commit private RPC credentials.
 
-RPC endpoints currently use HTTP(S) and must support
+RPC endpoints must use secure WebSockets (`wss://`) and support
 `eth_chainId`, `eth_getBlockByNumber` (including `finalized`), and
-`eth_getBlockReceipts`. Realtime/finalization uses Univo's existing full-payload
+`eth_getBlockReceipts`, and `eth_subscribe` for new heads. Realtime/finalization uses Univo's existing full-payload
 integrity checks; compatibility with a chain's header/transaction formats is
 therefore also constrained by Univo's support.
 
-Update orchestration belongs to Univo. This service defines the indexer events,
-SQLite storage, and proof API; it does not poll chains, schedule updates, or
-manually drive finalization. Historical data is populated through the Univo
+Update orchestration belongs to Univo. After initializing SQLite, this service
+starts Univo's realtime client with the local indexer for live ingestion and
+finalization. It does not implement custom polling or update scheduling.
+Historical data is populated through the Univo
 dashboard. There are no worker threads or external databases.
 SIGINT/SIGTERM close the HTTP server and databases.
 

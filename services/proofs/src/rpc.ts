@@ -1,19 +1,19 @@
 import type { Rpc } from "univo/rpc";
-import { http } from "univo/transport";
+import { wss } from "univo/transport";
 import { hexToNumber, type Hex } from "viem";
 
-const ethereumUrl = process.env.ETHEREUM_URL;
+const ETHEREUM_URL = process.env.ETHEREUM_URL;
 
-if (!ethereumUrl) {
+if (!ETHEREUM_URL) {
 	throw new Error("ETHEREUM_URL is required");
 }
 
-const url = new URL(ethereumUrl);
+const url = new URL(ETHEREUM_URL);
 
-if (url.protocol !== "http:" && url.protocol !== "https:") {
-	throw new Error("ETHEREUM_URL must use HTTP or HTTPS");
+if (url.protocol !== "wss://") {
+	throw new Error("ETHEREUM_URL must use wss://");
 }
 
-export const node = http<Rpc>(ethereumUrl);
+export const node = wss<Rpc>(ETHEREUM_URL);
 
 export const chainId = hexToNumber((await node.request({ method: "eth_chainId", params: [] })) as Hex);
