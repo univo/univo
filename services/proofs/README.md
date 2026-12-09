@@ -58,7 +58,9 @@ cacheable.
 Returns **200** when the server is responding:
 
 ```json
-{ "status": "ok" }
+{ 
+  "status": "ok"
+}
 ```
 
 This does not indicate that historical data has been backfilled or indexing is
