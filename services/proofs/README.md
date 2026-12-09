@@ -16,14 +16,9 @@ Supply each parameter exactly once as a nonnegative decimal integer:
 | `block` | Block number to prove |
 | `root` | Inclusive ending block height, **not a root hash** |
 
-The tree covers blocks zero through `root`, inclusive. `block` must not exceed
-`root`.
+The tree covers blocks zero through `root`, inclusive. `block` must not exceed `root`.
 
-Allowed roots are the latest finalized million-block boundary, or any of the
-latest 512 heights ending at the service's indexed finalized height. Recent
-roots must also be at or above that million-block boundary.
-
-For finalized height `25,123,456`, accepted roots are `25,000,000` and
+Allowed roots are the latest finalized million-block boundary, or any of the latest 512 heights ending at the service's indexed finalized height. Recent roots must also be at or above that million-block boundary. For finalized height `25,123,456`, accepted roots are `25,000,000` and
 `25,122,945` through `25,123,456`, inclusive.
 
 ### Response
@@ -34,12 +29,7 @@ For finalized height `25,123,456`, accepted roots are `25,000,000` and
 }
 ```
 
-`siblings` contains 32 hashes, ordered from the leaf upward. At each level, the
-corresponding bit of the block number determines ordering: zero places the
-accumulated hash on the left; one places it on the right.
-
-The consumer supplies the block hash and independently authenticates the
-expected Merkle root.
+`siblings` contains 32 hashes, ordered from the leaf upward. At each level, the corresponding bit of the block number determines ordering: zero places the accumulated hash on the left; one places it on the right. The consumer supplies the block hash and independently authenticates the expected Merkle root.
 
 | Status | Meaning |
 | --- | --- |
@@ -51,10 +41,7 @@ expected Merkle root.
 | **503** | Required historical data has not been indexed |
 | **500** | Unexpected service error |
 
-Errors include an `error` message with relevant details.
-
-Successful proofs are cacheable for one year with `immutable`. Errors are not
-cacheable.
+Errors include an `error` message with relevant details. Successful proofs are cacheable for one year with `immutable`. Errors are not cacheable.
 
 ## `GET /health`
 
@@ -66,5 +53,4 @@ Returns **200** when the server is responding:
 }
 ```
 
-This does not indicate that historical data has been backfilled or indexing is
-up to date.
+This does not indicate that historical data has been backfilled or indexing is up to date.
