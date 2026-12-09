@@ -50,6 +50,12 @@ GET /proof?chain=1&block=1000000&root=25000000
 The tree contains blocks **0 through `root` inclusive**. Both heights must fit
 within the depth-32 tree, and `block <= root`.
 
+For blocks at or below the latest finalized million-block boundary, `root`
+must equal that boundary. For blocks after it, `root` must equal Univo's indexed
+finalized height. For example, at finalized height `25,123,456`, block
+`1,000,000` requires root `25,000,000`, while block `25,100,000` requires root
+`25,123,456`. Before height `1,000,000`, the boundary is zero.
+
 ```json
 {
   "siblings": ["0x…"]
@@ -71,8 +77,8 @@ Responses:
 - **503:** historical data needed for the proof has not yet been indexed.
 - **500:** unexpected service failure.
 
-Errors are not cacheable. No boundary-height policy is enforced: callers can
-choose historical million-block boundaries or any finalized recent height.
+Errors are not cacheable. A root that does not match the required coverage
+returns **400** with `expectedRootHeight`; roots beyond finalization return **409**.
 For multichain response caches, the key is `(chain, block, rootHeight)`.
 
 ## Frozen tree format

@@ -85,6 +85,13 @@ app.get("/proof", async (context) => {
 			return context.json({ error: "Requested root height exceeds the indexer finalized height", finalizedHeight }, 409);
 		}
 
+		const boundaryHeight = Math.floor(finalizedHeight / 1_000_000) * 1_000_000;
+		const expectedRootHeight = block <= boundaryHeight ? boundaryHeight : finalizedHeight;
+
+		if (rootHeight !== expectedRootHeight) {
+			return context.json({ error: "Requested root height does not match the required coverage", expectedRootHeight }, 400);
+		}
+
 		const leafCount = rootHeight + 1;
 
 		function subtree(level: number, position: number): Hex {
