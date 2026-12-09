@@ -21,8 +21,7 @@ The tree covers blocks zero through `root`, inclusive. `block` must not exceed
 
 `root` must be between the latest finalized million-block boundary and the
 service's indexed finalized height, inclusive. For example, at finalized height
-`25,123,456`, roots from `25,000,000` through `25,123,456` are accepted. Before
-height `1,000,000`, the boundary is zero.
+`25,123,456`, roots from `25,000,000` through `25,123,456` are accepted.
 
 ### Response
 
@@ -49,8 +48,7 @@ expected Merkle root.
 | **503** | Required historical data has not been indexed |
 | **500** | Unexpected service error |
 
-Errors include an `error` message. Roots below the boundary also include
-`boundaryHeight`; roots above finalization include `finalizedHeight`.
+Errors include an `error` message with relevant details.
 
 Successful proofs are cacheable for one year with `immutable`. Errors are not
 cacheable.

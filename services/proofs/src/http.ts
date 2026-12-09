@@ -82,13 +82,16 @@ app.get("/proof", async (context) => {
 
 		// Checking just block is insufficient: sibling subtrees must also be finalized.
 		if (rootHeight > finalizedHeight) {
-			return context.json({ error: "Requested root height exceeds the indexer finalized height", finalizedHeight }, 409);
+			return context.json({ error: `Requested root height ${rootHeight} exceeds the indexed finalized height ${finalizedHeight}` }, 409);
 		}
 
 		const boundaryHeight = Math.floor(finalizedHeight / 1_000_000) * 1_000_000;
 
 		if (rootHeight < boundaryHeight) {
-			return context.json({ error: "Requested root height is below the latest finalized million-block boundary", boundaryHeight }, 400);
+			return context.json(
+				{ error: `Requested root height ${rootHeight} is below the latest finalized million-block boundary ${boundaryHeight}` },
+				400,
+			);
 		}
 
 		const leafCount = rootHeight + 1;
