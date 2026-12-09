@@ -86,10 +86,9 @@ app.get("/proof", async (context) => {
 		}
 
 		const boundaryHeight = Math.floor(finalizedHeight / 1_000_000) * 1_000_000;
-		const expectedRootHeight = block <= boundaryHeight ? boundaryHeight : finalizedHeight;
 
-		if (rootHeight !== expectedRootHeight) {
-			return context.json({ error: "Requested root height does not match the required coverage", expectedRootHeight }, 400);
+		if (rootHeight < boundaryHeight) {
+			return context.json({ error: "Requested root height is below the latest finalized million-block boundary", boundaryHeight }, 400);
 		}
 
 		const leafCount = rootHeight + 1;
