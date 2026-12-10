@@ -9,12 +9,6 @@ import { databases, sqlite } from "./sqlite.ts";
 
 const chain = numberToHex(chainId);
 
-const signingKey = process.env.SIGNING_KEY;
-
-if (!signingKey) {
-	throw new Error("SIGNING_KEY is required");
-}
-
 const event = defineEvent({
 	id: "blocks",
 
@@ -89,5 +83,11 @@ export const indexer = defineIndexer({
 		};
 	},
 });
+
+const signingKey = process.env.SIGNING_KEY;
+
+if (!signingKey) {
+	throw new Error("SIGNING_KEY is required");
+}
 
 export const proxy = http({ indexer, signingKey });
