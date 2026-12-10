@@ -19,27 +19,36 @@ Both write functions are permissionless. Invalid submissions revert atomically.
 ## Deployment
 
 Deploy on the chain whose history is being committed. Choose a finalized
-bootstrap height and reproduce its state using a trusted RPC:
+bootstrap height and fetch the constructor arguments from the proof service:
 
 ```sh
-node services/proofs/scripts/root.mjs \
-  --chain 1 --root 25000000 --concurrency 8 --rpc https://YOUR_TRUSTED_RPC
+curl 'https://YOUR_PROOF_SERVICE/bootstrap?chain=1&root=25000000'
 ```
 
 Pass these constructor arguments to `Proofs`:
 
 | Argument | Value |
 | --- | --- |
-| `height` | Inclusive bootstrap height (`rootHeight` in the script output) |
-| `blockHash` | `lastBlockHash` |
-| `initialFrontier` | The script's 33-slot `frontier`, replacing `null` with zero bytes32 |
+| `height` | Inclusive bootstrap height |
+| `blockHash` | Hash of the bootstrap tip |
+| `initialFrontier` | 33-slot unpadded frontier, with zero bytes32 in unused slots |
 | `hashes` | Five Merkle roots at the bootstrap height rounded down to each API interval, in that order |
 
-Run the script at each distinct rounded height to obtain the five roots; reuse
-the result when heights coincide. For height `25,000,000`, all five slots use
-the same root. The frontier must always come from the exact bootstrap height.
+The response supplies all four arguments directly, using indexed history rather
+than fetching every block from RPC again. This trusts the proof service.
 
-Verify and publish these inputs before deploying: the constructor checks
+To independently verify the result, reproduce state using a trusted RPC:
+
+```sh
+node services/proofs/scripts/root.mjs \
+  --chain 1 --root 25000000 --concurrency 8 --rpc https://YOUR_TRUSTED_RPC
+```
+
+Compare `lastBlockHash` and `frontier` with the service response, treating `null`
+frontier entries as zero bytes32. Run the script at each distinct rounded height
+to check the five roots. At height `25,000,000`, all five slots use the same root.
+
+Verify and publish the deployment inputs: the constructor checks
 structure and some consistency, but does not authenticate bootstrap history.
 There is no owner or upgrade path. Prefer a recent bootstrap height so the first
 ordinary `append` fits comfortably in one transaction.
