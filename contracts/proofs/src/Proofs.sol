@@ -14,6 +14,11 @@ contract Proofs {
     bytes32[5] private rootHashes;
     mapping(uint256 => bytes32) private recoveryAnchors;
 
+    uint256 private immutable bootstrapHeight;
+    bytes32 private immutable bootstrapHash;
+    bytes32[33] private bootstrapFrontier;
+    bytes32[5] private bootstrapRoots;
+
     /// @param height Inclusive bootstrap height.
     /// @param blockHash Hash of the bootstrap tip.
     /// @param initialFrontier Unpadded, level-indexed frontier; unused slots are zero.
@@ -55,6 +60,20 @@ contract Proofs {
         tipHash = blockHash;
         frontier = initialFrontier;
         rootHashes = hashes;
+
+        bootstrapHeight = height;
+        bootstrapHash = blockHash;
+        bootstrapFrontier = initialFrontier;
+        bootstrapRoots = hashes;
+    }
+
+    /// @notice Return the original constructor arguments, unchanged by updates.
+    function bootstrap()
+        external
+        view
+        returns (uint256 height, bytes32 blockHash, bytes32[33] memory initialFrontier, bytes32[5] memory hashes)
+    {
+        return (bootstrapHeight, bootstrapHash, bootstrapFrontier, bootstrapRoots);
     }
 
     function roots() external view returns (uint256[5] memory heights, bytes32[5] memory hashes) {

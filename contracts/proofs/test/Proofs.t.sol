@@ -29,6 +29,34 @@ contract ProofsTest {
         }
     }
 
+    function testBootstrapArgumentsRemainUnchanged() public {
+        Proofs proofs = deploy(0);
+        (uint256 height, bytes32 hash, bytes32[33] memory nodes, bytes32[5] memory roots) = proofs.bootstrap();
+        require(height == 0 && hash == GENESIS, "Wrong bootstrap tip");
+        require(
+            nodes[0] == keccak256(abi.encodePacked(bytes1(0), block.chainid, uint256(0), GENESIS)), "Wrong frontier"
+        );
+
+        for (uint256 level = 1; level <= 32; ++level) {
+            require(nodes[level] == bytes32(0), "Wrong unused bootstrap slot");
+        }
+
+        for (uint256 i; i < 5; ++i) {
+            require(roots[i] == referenceRoot(new bytes32[](0)), "Wrong bootstrap root");
+        }
+
+        bytes32 original = keccak256(abi.encode(height, hash, nodes, roots));
+        (bytes[] memory headers, bytes32[] memory hashes) = history(0, 100, GENESIS);
+        vm.setBlockhash(100, hashes[99]);
+        proofs.checkpoint(slice(headers, 0, 50));
+        proofs.append(headers);
+
+        (height, hash, nodes, roots) = proofs.bootstrap();
+        require(keccak256(abi.encode(height, hash, nodes, roots)) == original, "Bootstrap arguments changed");
+        (height,) = proofs.tip();
+        require(height == 100, "Tip did not advance");
+    }
+
     function testAppendAndCheckpoint() public {
         Proofs proofs = deploy(0);
         (bytes[] memory headers, bytes32[] memory hashes) = history(0, 101, GENESIS);

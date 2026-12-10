@@ -2,6 +2,10 @@
 
 ## API
 
+- `bootstrap()` returns the original constructor arguments: `height`,
+  `blockHash`, `initialFrontier`, and `hashes`. These remain unchanged after
+  updates, allowing anyone to inspect and independently verify the deployment
+  inputs.
 - `roots()` returns five inclusive heights and hashes, ordered by checkpoint
   interval: 1,000,000; 100,000; 10,000; 1,000; 100. Heights may coincide.
 - `tip()` returns the last appended height and block hash.
@@ -48,7 +52,8 @@ Compare `lastBlockHash` and `frontier` with the service response, treating `null
 frontier entries as zero bytes32. Run the script at each distinct rounded height
 to check the five roots. At height `25,000,000`, all five slots use the same root.
 
-Verify and publish the deployment inputs: the constructor checks
+Verify the deployment inputs; they remain readable through `bootstrap()` after
+deployment. The constructor checks
 structure and some consistency, but does not authenticate bootstrap history.
 There is no owner or upgrade path. Prefer a recent bootstrap height so the first
 ordinary `append` fits comfortably in one transaction.
