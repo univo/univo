@@ -1,77 +1,85 @@
 # Proof commitments
 
+`Proofs` maintains a depth-32 Merkle tree containing this chain's block hashes from genesis through its current tip, inclusive. Each leaf is indexed by block number. The contract retains five checkpoint roots.
+
 ## API
 
-- `bootstrap()` returns the original constructor arguments: `height`, `blockHash`, `initialFrontier`, and `hashes`. These remain unchanged after updates, allowing anyone to inspect and independently verify the deployment inputs.
-- `roots()` returns five inclusive heights and hashes, ordered by checkpoint interval: 1,000,000; 100,000; 10,000; 1,000; 100. Heights may coincide.
-- `tip()` returns the last appended height and block hash.
-- `update()` appends every block from `tip + 1` through `block.number - 1`, reading hashes directly from `BLOCKHASH`. No arguments or headers are supplied. Every new block must be in the previous 256 blocks when the transaction executes. Reverts if there are no new blocks.
-- `recover(bytes[] headers)` accepts RLP-encoded headers, newest to oldest, from an authenticated anchor down through `tip + 1`. The anchor must be in the previous 256 blocks or saved by `checkpoint`. Headers are validated backward to the stored tip, then appended chronologically in one atomic transaction, updating the tip and any crossed checkpoint roots.
-- `checkpoint(bytes[] headers)` authenticates descending headers from a native or saved anchor and saves the starting hash and oldest header's parent hash. It does not update the tree, tip, or roots.
+### Reads
 
-All write functions are permissionless. Invalid submissions revert atomically.
+- `tip()` returns the inclusive height and hash of the last committed block.
+- `roots()` returns five inclusive heights and Merkle roots, ordered by checkpoint interval: 1,000,000; 100,000; 10,000; 1,000; 100. Each height is the tip rounded down to a multiple of its interval. Heights and roots may coincide.
+- `bootstrap()` returns the original constructor arguments: `height`, `blockHash`, `initialFrontier`, and `hashes`. These remain unchanged after updates.
+
+### Writes
+
+- `update()` reads native `BLOCKHASH` values and commits every missing block through `block.number - 1`. It takes no arguments and reverts if there are no new blocks or the oldest missing hash is unavailable.
+- `recover(bytes[] headers)` authenticates RLP headers supplied newest to oldest, then commits their block hashes chronologically. The oldest header must be for `tip + 1`; the newest must match a native hash or a saved recovery anchor.
+- `checkpoint(bytes[] headers)` authenticates RLP headers supplied newest to oldest and saves sparse recovery anchors. It preserves the starting hash and the oldest header's parent hash without changing the tree, tip, or roots. The starting hash must be native or previously saved; the batch cannot extend below the tip.
+
+All writes are permissionless and atomic. Both commitment paths use the same tree and capture checkpoint roots as their heights are crossed. The contract has no proof-verification function, owner, or upgrade mechanism.
 
 ## Normal updates
 
-Call `update()` approximately every 32 blocks. Each call catches up through the block before the transaction's execution block, so inclusion timing determines the actual batch size. Every block gets its own leaf, with the same Merkle encoding and proofs as header-based updates.
+Anyone can call `update()` to catch up to the block immediately preceding the transaction's execution block. No headers or caller-supplied hashes are needed. The number of blocks committed depends on how far the stored tip lags when the transaction executes; there is no fixed batch size.
 
-Updates include recent, unfinalized blocks; `BLOCKHASH` authenticates canonical history, not finality. For execution block `B`, all new blocks must lie between `B - 256` and `B - 1`, inclusive. Submission alone is not enough: the transaction must be included while the oldest new hash is available. Ethereum epochs contain 32 slots, so 32-block batches need not align with epochs.
+For execution block `B`, native hashes are available for blocks `B - 256` through `B - 1`, inclusive. The oldest missing block, `tip + 1`, must still be in that window. Choose a submission cadence that leaves room for transaction inclusion delays and retries: submitting a transaction does not preserve hashes before it executes.
+
+Updates include recent, unfinalized blocks. `BLOCKHASH` authenticates canonical ancestry, not finality. A same-chain reorg also removes update transactions on the discarded branch, rolling back their state changes. Consumers should wait for finality before treating roots as permanent.
+
+## Recovery
+
+If the oldest missing block has left the native window, `update()` cannot bridge the gap. Supply headers with `recover()` instead. A single call is sufficient if all missing headers through a recent native anchor fit within the transaction gas limit.
+
+For larger gaps, use `checkpoint()` to authenticate sparse anchors backward from a recent block, then use `recover()` to advance the tree forward:
+
+1. Choose a block in the previous 256 blocks and submit descending headers with `checkpoint()`. This saves its hash and the parent hash below the batch.
+2. Continue backward with `checkpoint()`, starting each batch at the lower saved anchor, until an anchor is close enough to the tip for one recovery transaction.
+3. Submit `recover()` batches in chronological batch order, each connecting the current tip to an authenticated anchor. Within each batch, headers must still be ordered newest to oldest.
+4. Resume `update()` once every remaining missing block is within the native window.
+
+For a tip of `1,000`, a recent anchor at `1,600`, and illustrative batches of 200:
+
+```text
+checkpoint: headers 1,600 → 1,401; saves anchors 1,600 and 1,400
+checkpoint: headers 1,400 → 1,201; saves anchor 1,200
+
+recover: headers 1,200 → 1,001
+recover: headers 1,400 → 1,201
+recover: headers 1,600 → 1,401
+```
+
+Only the initial native anchor must be within the window when captured. Saved anchors remain usable after their native hashes expire, so downtime does not permanently prevent recovery. Recovery can supply headers twice and stores boundary hashes, making it more expensive than normal updates. Choose batch sizes according to transaction gas limits, not the example.
+
+An anchor used as a commitment endpoint is deleted. Concurrent updates can make prepared batches stale; reread `tip()` before preparing each transaction. A reorg removing an anchor also removes later transactions that saved or committed it.
 
 ## Deployment
 
-Deploy on the chain whose history is being committed. Choose a finalized bootstrap height and fetch the constructor arguments from the proof service:
+Deploy on the chain whose history is being committed. Bootstrap establishes the trusted history before permissionless updates begin.
+
+Choose a finalized bootstrap height and fetch constructor arguments from the proof service:
 
 ```sh
 curl 'https://YOUR_PROOF_SERVICE/bootstrap?chain=1&root=25000000'
 ```
 
-Pass these constructor arguments to `Proofs`:
+Pass the returned fields to the constructor in this order:
 
-| Argument | Value |
+| Argument | Meaning |
 | --- | --- |
 | `height` | Inclusive bootstrap height |
 | `blockHash` | Hash of the bootstrap tip |
 | `initialFrontier` | 33-slot unpadded frontier, with zero bytes32 in unused slots |
-| `hashes` | Five Merkle roots at the bootstrap height rounded down to each API interval, in that order |
+| `hashes` | Five Merkle roots at the bootstrap height rounded down to each checkpoint interval, in API order |
 
-The response supplies all four arguments directly, using indexed history rather than fetching every block from RPC again. This trusts the proof service.
+The service uses indexed history to produce these values. Its response is not independently authenticated: the constructor checks structure and some consistency, but does not verify the historical commitments.
 
-To independently verify the result, reproduce state using a trusted RPC:
+To independently reproduce the bootstrap state using a trusted RPC and Node.js 24+:
 
 ```sh
 node services/proofs/scripts/root.mjs \
   --chain 1 --root 25000000 --concurrency 8 --rpc https://YOUR_TRUSTED_RPC
 ```
 
-Compare `lastBlockHash` and `frontier` with the service response, treating `null` frontier entries as zero bytes32. Run the script at each distinct rounded height to check the five roots. At height `25,000,000`, all five slots use the same root.
+Compare `lastBlockHash` and `frontier` with the service response, treating `null` frontier entries as zero bytes32. Run the script at each distinct rounded checkpoint height to check all five roots. The original deployment inputs remain publicly readable through `bootstrap()`.
 
-Verify the deployment inputs; they remain readable through `bootstrap()` after deployment. The constructor checks structure and some consistency, but does not authenticate bootstrap history. There is no owner or upgrade path. Prefer a recent bootstrap height so the first `update` can start while all new blocks are in the native window.
-
-## Recovery after missed updates
-
-If the oldest new block has left the native window, use header-based updates. Missing an update does not impose a fixed deadline. Recovery is needed when the gap from `tip()` to a recent native anchor is too large for one `recover`.
-
-1. Choose an anchor in the previous 256 blocks and submit a descending batch with `checkpoint`. This saves both the starting anchor and the parent of the oldest supplied header.
-2. Continue backward with `checkpoint`, starting each batch at the lower saved anchor, until a saved anchor is within appendable distance of the tip.
-3. Submit `recover` batches forward from `tip + 1`, each ending at a saved anchor. Each batch still supplies its headers newest to oldest.
-
-Once the remaining new blocks fit in the native window, resume `update`.
-
-For tip `1,000`, anchor `3,000`, and batches of 500:
-
-```text
-checkpoint: headers 3,000 → 2,501; saves anchors 3,000 and 2,500
-checkpoint: headers 2,500 → 2,001; saves anchor 2,000
-checkpoint: headers 2,000 → 1,501; saves anchor 1,500
-
-recover: headers 1,500 → 1,001
-recover: headers 2,000 → 1,501
-recover: headers 2,500 → 2,001
-recover: headers 3,000 → 2,501
-```
-
-Only the initial native anchor must still be within the 256-block window when captured. Saved anchors remain usable after that window expires. Recovery supplies headers twice and stores boundary hashes, making it more expensive than normal updates. Choose batch sizes that fit the transaction gas limit; 500 is illustrative, not a measured safe size.
-
-An anchor used as a recovery endpoint is deleted. Concurrent updates can make prepared batches stale; reread `tip()` and rebuild them as needed.
-
-Reorgs removing an anchor also remove the later transactions that saved or appended it, rolling back contract state automatically. `BLOCKHASH` authenticates canonical ancestry, not finality; wait for finality before treating roots as permanent.
+Prefer a recent bootstrap height so that the first `update()` can obtain every missing hash natively. Otherwise, initialize the remaining history through recovery before switching to normal updates.
