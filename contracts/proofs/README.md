@@ -1,19 +1,23 @@
 # Proof commitments
 
-`Proofs` maintains a depth-32 Merkle tree containing this chain's block hashes from genesis through its current tip, inclusive. Each leaf is indexed by block number. The contract retains five checkpoint roots.
+This contract maintains a depth-32 Merkle tree containing this chain's block hashes from genesis through its current tip, inclusive. Each leaf is indexed by block number. The contract retains five checkpoint merkle roots. A univo indexers can use these merkle roots to verify that untrusted block data is canonical.
 
 ## API
 
 ### Reads
 
-- `tip()` returns the inclusive height and hash of the last committed block.
 - `roots()` returns five inclusive heights and Merkle roots, ordered by checkpoint interval: 1,000,000; 100,000; 10,000; 1,000; 100. Each height is the tip rounded down to a multiple of its interval. Heights and roots may coincide.
-- `bootstrap()` returns the original constructor arguments: `height`, `blockHash`, `initialFrontier`, and `hashes`. These remain unchanged after updates.
+
+- `bootstrap()` returns the original constructor arguments: `height`, `blockHash`, `initialFrontier`, and `hashes`. These remain unchanged once the contract is published. This allows anybody to audit that the contract was published with the correct merkle roots.
+
+- `tip()` returns the inclusive height and hash of the last committed block.
 
 ### Writes
 
 - `update()` reads native `BLOCKHASH` values and commits every missing block through `block.number - 1`. It takes no arguments and reverts if there are no new blocks or the oldest missing hash is unavailable.
+
 - `recover(bytes[] headers)` authenticates RLP headers supplied newest to oldest, then commits their block hashes chronologically. The oldest header must be for `tip + 1`; the newest must match a native hash or a saved recovery anchor.
+
 - `checkpoint(bytes[] headers)` authenticates RLP headers supplied newest to oldest and saves sparse recovery anchors. It preserves the starting hash and the oldest header's parent hash without changing the tree, tip, or roots. The starting hash must be native or previously saved; the batch cannot extend below the tip.
 
 All writes are permissionless and atomic. Both commitment paths use the same tree and capture checkpoint roots as their heights are crossed. The contract has no proof-verification function, owner, or upgrade mechanism.
