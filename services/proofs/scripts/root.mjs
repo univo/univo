@@ -24,7 +24,7 @@ const { values } = parseArgs({
 	},
 });
 
-const rpcUrl = values.rpc ?? process.env.ETHEREUM_URL;
+const rpcUrl = values.rpc ?? process.env.RPC_URL;
 const chain = integer("chain", values.chain);
 const rootHeight = integer("root", values.root);
 const concurrency = integer("concurrency", values.concurrency);
@@ -167,7 +167,7 @@ async function rpc(method, params) {
 
 async function main() {
 	if (!rpcUrl || !["http:", "https:"].includes(new URL(rpcUrl).protocol)) {
-		throw new Error("Supply an HTTP(S) RPC using --rpc or ETHEREUM_URL");
+		throw new Error("Supply an HTTP(S) RPC using --rpc or RPC_URL");
 	}
 
 	if (chain === 0 || rootHeight >= CAPACITY) {
