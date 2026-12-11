@@ -84,6 +84,27 @@ contract Proofs {
         return (tipHeight, tipHash);
     }
 
+    /// @notice Append every missing block through the previous block using native BLOCKHASH.
+    /// @dev All new blocks must be in the previous 256 blocks at execution time.
+    /// BLOCKHASH authenticates canonical history, not finality.
+    function update() external {
+        uint256 height = block.number - 1;
+        uint256 oldHeight = tipHeight;
+        require(height > oldHeight, "Empty update");
+        require(height < CAPACITY, "Tree full");
+        require(block.number - oldHeight <= 257, "Anchor unavailable");
+
+        uint256 length = height - oldHeight;
+        bytes32[] memory hashes = new bytes32[](length);
+
+        for (uint256 i; i < length; ++i) {
+            hashes[i] = blockhash(height - i);
+            require(hashes[i] != bytes32(0), "Anchor unavailable");
+        }
+
+        appendHashes(hashes, oldHeight, hashes[0]);
+    }
+
     /// @notice Save sparse recovery anchors using headers ordered newest to oldest.
     /// @dev Start at a native BLOCKHASH or an existing recovery anchor. Preserve
     /// both ends so later transactions can walk backward, then append forward.
@@ -121,7 +142,7 @@ contract Proofs {
     /// @notice Authenticate and append headers ordered newest to oldest.
     /// @dev The oldest supplied header must be tip + 1. The newest must match
     /// a native BLOCKHASH or a saved recovery anchor.
-    function append(bytes[] calldata headers) external {
+    function recover(bytes[] calldata headers) external {
         uint256 length = headers.length;
         require(length != 0, "Empty update");
 
@@ -147,6 +168,13 @@ contract Proofs {
 
         require(expected == tipHash, "Disconnected history");
 
+        appendHashes(hashes, oldHeight, anchor);
+    }
+
+    /// @dev Both update paths supply authenticated hashes ordered newest to oldest.
+    function appendHashes(bytes32[] memory hashes, uint256 oldHeight, bytes32 anchor) private {
+        uint256 length = hashes.length;
+        uint256 height = oldHeight + length;
         bytes32[33] memory nodes = frontier;
         bytes32[33] memory empty = emptyHashes();
 
