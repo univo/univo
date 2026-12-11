@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/.dev.vars
+**/.dev.vars.*
+**/.npmrc
+**/.storage
+**/.wrangler
+**/*.sqlite
+**/*.sqlite-shm
+**/*.sqlite-wal
+services/proofs/data

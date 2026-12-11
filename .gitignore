@@ -68,5 +68,8 @@ build
 .react-router/
 playground
 *.sqlite
+*.sqlite-shm
+*.sqlite-wal
+/services/proofs/data/
 .npmrc
 .storage
