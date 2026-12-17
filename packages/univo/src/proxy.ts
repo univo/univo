@@ -8,16 +8,20 @@ import type { Transport } from "./transport";
  * You can use this to deploy your indexer over HTTPs using any of your favourite frameworks like
  * Next.js, Cloudflare Workers, or Bun.
  *
- * Note that we use the provided `signingKey` to prevent any unauthorized access.
+ * The provided `bearerToken` authenticates private RPC requests.
  */
-function http(opts: { quiet?: boolean; indexer: Transport<IndexerRpc>; signingKey: string }) {
+function http(opts: { quiet?: boolean; indexer: Transport<IndexerRpc>; bearerToken: string }) {
+	if (opts.bearerToken.trim() === "") {
+		throw new Error("Provided `bearerToken` is invalid");
+	}
+
 	const log = createLogger({ quiet: opts.quiet, prefix: "[proxy]" });
 
 	return async function proxy(req: Request): Promise<Response> {
 		// Determine authentication status
 		const authorization = req.headers.get("Authorization");
 		const compressed = req.headers.get("Content-Encoding") === "gzip";
-		const authenticated = authorization === `Bearer ${opts.signingKey}`;
+		const authenticated = authorization === `Bearer ${opts.bearerToken}`;
 
 		// Authenticate compressed requests before decompression
 		if (compressed && (!authorization || !authenticated)) {
